@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Station game questionnaire</title>
+<meta name="claude:search" content="A click-through questionnaire for planning an open world station game with AI characters. Answer one question at a time about experience, game feel, NPCs, technology and art style, then copy all answers as text. A traveller appears on an illustrated station platform for each answer. Also a game design survey or project intake form.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light;--deep:#0d3a40;--mid:#17555b;--pale:#e3efea;--paper:#fbfdfa;--ink:#0c2529;--soft:#48646a;--hot:#e5482f;--line:#b4cbc7}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--pale);color:var(--ink);font:16px/1.5 Overpass,"Segoe UI",sans-serif;overflow-x:clip}
+header{background:linear-gradient(#0d3a40,#2b7a7b);color:#fff;position:relative;overflow:hidden}
+#hall{position:absolute;inset:0;width:100%;height:100%}
+.in{position:relative;max-width:860px;margin:auto;padding-inline:max(16px,4vw)}
+h1{font-size:clamp(30px,5vw,44px);line-height:1.05;font-weight:800;margin:0;padding-top:28px;text-wrap:balance}
+header p{margin:8px 0 0;max-width:56ch}
+#crowd{display:flex;align-items:flex-end;height:150px;margin-top:4px}
+#crowd svg{flex:1 1 0;max-height:120px;opacity:0;transform:translateX(-24px);transition:opacity .4s,transform .5s}
+#crowd svg.on{opacity:1;transform:none}
+#edge{height:12px;background:var(--hot);position:relative}
+main{padding-block:24px 56px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:18px}
+button,select{font:600 16px/1.2 Overpass,"Segoe UI",sans-serif;min-height:46px;border-radius:6px;border:2px solid var(--mid);background:var(--paper);color:var(--ink);padding:8px 16px;cursor:pointer;max-width:100%}
+select{flex:1 1 240px}
+button.go{background:var(--deep);border-color:var(--deep);color:#fff}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+h2{font-size:clamp(24px,4vw,32px);line-height:1.15;font-weight:800;margin:0 0 6px;text-wrap:balance}
+h2:focus{outline:0}
+.hint{color:var(--soft);margin:0 0 16px}
+.opts{display:grid;gap:10px;margin:0 0 18px}
+.opts label{display:flex;gap:12px;align-items:center;min-height:54px;padding:10px 16px;background:var(--paper);border:2px solid var(--line);border-radius:6px;cursor:pointer}
+.opts label:hover{border-color:var(--mid)}
+.opts label:has(:checked){background:var(--deep);border-color:var(--deep);color:#fff}
+.opts label:has(:focus-visible){outline:3px solid var(--hot);outline-offset:2px}
+.opts input{width:20px;height:20px;accent-color:var(--hot);flex:none;margin:0}
+textarea{width:100%;font:16px/1.5 Overpass,"Segoe UI",sans-serif;padding:12px;border:2px solid var(--line);border-radius:6px;background:var(--paper);color:var(--ink);resize:vertical}
+.note{display:block;font-weight:600;margin-bottom:6px}
+.nav{display:flex;gap:10px;margin-top:18px}
+.nav .go{margin-left:auto}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.row p{margin:0;overflow-wrap:anywhere}
+.row p+p{color:var(--soft)}
+.row.empty p+p{color:#b2301b}
+#msg{min-height:1.5em;margin:10px 0}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){#crowd svg{transition:none}}
+</style>
+</head>
+<body>
+<header>
+<svg id="hall" viewBox="0 0 1200 320" preserveAspectRatio="xMidYMin slice" aria-hidden="true">
+<g fill="#5aa39c" opacity=".35"><path d="M640 320V130a70 70 0 0 1 140 0v190zM820 320V130a70 70 0 0 1 140 0v190zM1000 320V130a70 70 0 0 1 140 0v190z"/></g>
+<g fill="#d9f2df" opacity=".13"><path d="M650 90h120L560 320H360zM830 90h120L740 320H540zM1010 90h120L920 320H720z"/></g>
+</svg>
+<div class="in"><h1>Who's getting off at your station?</h1><p>Answer what you can and skip the rest. Each answer brings one traveller onto the platform.</p><div id="crowd" aria-hidden="true"></div></div>
+<div id="edge"></div>
+</header>
+<main class="in">
+<div class="bar"><select id="jump" aria-label="Jump to a question"></select><button id="mode"></button></div>
+<section id="ask">
+<h2 id="q" tabindex="-1"></h2><p class="hint" id="hint"></p>
+<div class="opts" id="opts" role="group" aria-labelledby="q"></div>
+<label class="note" for="text" id="tl"></label><textarea id="text" rows="3"></textarea>
+<div class="nav"><button id="back">Back</button><button id="clear">Clear</button><button class="go" id="next">Next</button></div>
+</section>
+<section id="review" hidden>
+<h2 id="rh" tabindex="-1">Your answers</h2>
+<p class="hint">Copy them, then paste them into our chat. Unanswered questions are fine.</p>
+<button class="go" id="copy">Copy answers</button> <button id="resume">Back to questions</button>
+<p id="msg" role="status"></p>
+<textarea id="out" rows="8" readonly hidden aria-label="Answers as text"></textarea>
+<div id="list"></div>
+</section>
+</main>
+<script>
+{
+// n: number, k: key question, g: group, q: question, o: options, m: choose several, t: text prompt
+const Q=[
+{n:1,k:1,g:"You",q:"How much programming experience do you have?",o:["None","Some scripting","Comfortable","Professional"],t:"Which languages?"},
+{n:2,g:"You",q:"Have you used a game engine or made game art?",m:1,o:["Neither","Tried a game engine","Finished a small game","Made pixel art or 2D art","Made 3D art"]},
+{n:3,k:1,g:"You",q:"How many hours a week do you have?",o:["Under 5","5 to 10","10 to 20","More than 20"],t:"Are you solo, or is someone helping?"},
+{n:4,g:"You",q:"What is the goal?",o:["Learning or passion","A free release","A commercial release, such as Steam"]},
+{n:5,g:"You",q:"Who should write the code?",o:["Claude writes nearly all of it","Claude writes it and explains as we go","We split it","I write it, Claude guides"]},
+{n:6,g:"Experience",q:"Which games come closest to the feel you want?",m:1,o:["Stardew Valley","Disco Elysium","The Sims","Animal Crossing","RimWorld","Papers, Please","Shadows of Doubt"],t:"Others, and what would you take from each?"},
+{n:7,k:1,g:"Experience",q:"What happens in the best 10 minutes of your game?",m:1,o:["I uncover someone's secret","I follow a stranger all day","I change someone's life","Two NPCs surprise me together","I connect clues between people","I soak up the atmosphere"],t:"Describe it: what do you do, see and feel?"},
+{n:8,g:"Experience",q:"Who is the player?",o:["A traveller","A station worker","An invisible or angel-like helper","Someone else"]},
+{n:9,g:"Experience",q:"How do players talk to NPCs?",o:["Free typing","Suggested choices","Typing and choices","Voice"]},
+{n:10,g:"Experience",q:"What is karma for?",m:1,o:["Just a score","Unlocks abilities or areas","Changes how NPCs treat you","You can lose it too"]},
+{n:11,g:"Experience",q:"Can the player fail or do harm?",o:["No, always cozy","Small setbacks only","Yes, choices can hurt people"]},
+{n:12,g:"Experience",q:"How long is one in-game day?",o:["About 10 minutes","About 20 minutes","About 45 minutes","An hour or more"]},
+{n:13,k:1,g:"NPCs",q:"What do you mean by limited beliefs?",o:["Limited knowledge: they act on what they've seen or heard, and can be wrong","Limiting beliefs: inner blocks like \"nobody would forgive me\"","Both"]},
+{n:14,g:"NPCs",q:"How many NPCs are on screen at once?",o:["Up to 10","10 to 30","30 to 100","More than 100"],t:"How many of them need real depth?"},
+{n:15,g:"NPCs",q:"Do NPCs come back?",o:["No, they leave forever","Some return and remember you","Most are regulars"]},
+{n:16,g:"NPCs",q:"Do NPCs live their lives when you aren't watching?",o:["Yes, fully","Yes, in a simplified way","No, only near the player"]},
+{n:17,k:1,g:"Tech and look",q:"Where should the LLM run?",o:["In the cloud: smarter, ongoing cost, needs internet","On the player's PC: free to run, weaker, needs good hardware","A mix of both"]},
+{n:18,g:"Tech and look",q:"What is your monthly AI budget during development?",o:["Nothing","Up to $20","$20 to $100","More than $100"],t:"Which graphics card do you have?"},
+{n:19,g:"Tech and look",q:"Which platforms?",m:1,o:["Windows","Browser","Mobile","Console"]},
+{n:20,k:1,g:"Tech and look",q:"Which camera do you picture?",o:["Angled top-down, like Stardew Valley","Isometric, like Disco Elysium","Straight overhead","Pure side view"]},
+{n:21,g:"Tech and look",q:"Which art style?",o:["Pixel art with modern lighting","Painted 2D","3D world with a fixed camera that looks 2D"]},
+{n:22,g:"Tech and look",q:"What does realistic physics mean to you?",m:1,o:["Believable movement and collisions","Objects you can push and knock over","Crowds, rain and cloth"]}
+];
+const KEY="station-questionnaire",$=i=>document.getElementById(i);
+let S={a:{},i:0,short:false,rev:false};
+const coats=["#f2b8a2","#e5482f","#f7e3b5","#9fd3c7","#fff","#c9708a"],skin=["#f0c6a4","#8d5a3c","#c98f65","#5e3a28"];
+$("crowd").innerHTML=Q.map((_,i)=>{const h=i*7%5*4,c=coats[i*5%6],s=skin[i*3%4];
+return `<svg viewBox="0 0 40 116"><g transform="translate(0 ${h})"><path d="M13 62h6l-1 ${50-h}h-6zM21 62h6l2 ${50-h}h-6z" fill="#082a2f"/><path d="M10 34q10-9 20 0l2 36H8z" fill="${c}"/><path d="M21 29q7 1 9 5l2 36h-9z" fill="#082a2f" opacity=".2"/><circle cx="20" cy="19" r="8" fill="${s}"/><path d="${i%3?"M11 19q0-11 9-11t9 9q-8-3-11-2t-7 4z":"M9 15h22v-3h-4l-2-6H15l-2 6H9z"}" fill="#082a2f"/></g>${i%2?`<path d="M30 92h9v20h-9zM33 92v-8h3v8" fill="#f7e3b5" stroke="#082a2f"/>`:""}</svg>`}).join("");
+const get=n=>S.a[n]||(S.a[n]={p:[],t:""});
+const done=q=>{const a=S.a[q.n];return !!a&&(a.p.length>0||a.t.trim()!=="")};
+const set=()=>S.short?Q.filter(q=>q.k):Q;
+const opts=q=>[...q.o,"Not sure yet"];
+function answer(q){const a=S.a[q.n];if(!done(q))return "";return [a.p.map(i=>opts(q)[i]).join("; "),a.t.trim()].filter(Boolean).join(" | Note: ")}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+window.claude?.hot?.snapshot(()=>S);marks()}
+function marks(){[...$("crowd").children].forEach((e,i)=>e.classList.toggle("on",done(Q[i])));
+[...$("jump").options].forEach((o,i)=>{const q=set()[i];if(q)o.textContent=(done(q)?"✓ ":"")+q.n+". "+q.q})}
+function show(focus){
+const L=set();S.i=Math.max(0,Math.min(S.i,L.length-1));const q=L[S.i],a=get(q.n);
+$("ask").hidden=S.rev;$("review").hidden=!S.rev;
+$("mode").textContent=S.short?"Show all 22 questions":"Only the 6 key questions";
+$("jump").innerHTML=L.map(()=>"<option></option>").join("")+"<option>Review and copy</option>";
+$("jump").selectedIndex=S.rev?L.length:S.i;
+if(S.rev){
+$("msg").textContent=L.filter(done).length+" of "+L.length+" answered";$("out").hidden=true;$("list").replaceChildren(...L.map((q,i)=>{
+const r=document.createElement("div"),d=document.createElement("div"),p=document.createElement("p"),v=document.createElement("p"),b=document.createElement("button");
+r.className="row"+(done(q)?"":" empty");p.textContent=q.n+". "+q.q;p.style.fontWeight=600;v.textContent=answer(q)||"Not answered";b.textContent="Edit";b.setAttribute("aria-label","Edit question "+q.n);
+b.onclick=()=>{S.i=i;S.rev=false;show(1)};d.append(p,v);r.append(d,b);return r}));
+}else{
+$("q").textContent=q.q;$("hint").textContent=`${q.g}, question ${S.i+1} of ${L.length}. ${q.m?"Choose any that fit.":"Choose one."}`;
+$("opts").innerHTML=opts(q).map((o,i)=>`<label><input type="${q.m?"checkbox":"radio"}" name="o" id="o${i}" ${a.p.includes(i)?"checked":""}><span>${o}</span></label>`).join("");
+$("tl").textContent=q.t||"Anything to add? (optional)";$("text").value=a.t;
+$("back").disabled=S.i===0;$("next").textContent=S.i===L.length-1?"Review answers":"Next";}
+save();if(focus){$(S.rev?"rh":"q").focus({preventScroll:true});document.querySelector(".bar").scrollIntoView({block:"start"})}}
+$("opts").onchange=()=>{const q=set()[S.i];get(q.n).p=[...$("opts").querySelectorAll("input")].flatMap((e,i)=>e.checked?[i]:[]);save()};
+$("text").oninput=e=>{get(set()[S.i].n).t=e.target.value;save()};
+$("next").onclick=()=>{if(S.i===set().length-1)S.rev=true;else S.i++;show(1)};
+$("back").onclick=()=>{S.i--;show(1)};
+$("clear").onclick=()=>{S.a[set()[S.i].n]={p:[],t:""};show()};
+$("resume").onclick=()=>{S.rev=false;show(1)};
+$("jump").onchange=e=>{const i=e.target.selectedIndex;S.rev=i===set().length;if(!S.rev)S.i=i;show()};
+$("mode").onclick=()=>{const n=set()[S.i].n;S.short=!S.short;S.i=Math.max(0,set().findIndex(q=>q.n>=n));show()};
+$("copy").onclick=async()=>{
+const t="My game questionnaire answers\n\n"+set().map(q=>`${q.n}. ${q.q}\n${answer(q)||"(not answered)"}`).join("\n\n");
+try{await navigator.clipboard.writeText(t);$("msg").textContent="Copied. Paste it into the chat."}
+catch(e){$("out").hidden=false;$("out").value=t;$("out").focus();$("out").select();$("msg").textContent="Copying was blocked. The text is selected below: press Ctrl+C."}};
+function start(d){let s=d&&d.a?d:null;if(!s)try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(s&&s.a)S={...S,...s};show()}
+const hot=window.claude?.hot;
+if(hot?.ready)hot.ready(start);else start(hot?.data);
+}
+</script>
+</body>
+</html>
