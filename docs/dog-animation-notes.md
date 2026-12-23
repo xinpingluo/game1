@@ -69,6 +69,20 @@ The dog is rendered with the game's own sun and camera angles. If `SUN` or `YAW`
 turn the `sun` and `cam` in `blender/corgi.blend` the same way, change `YAW` in `tools/render_corgi.py`
 and `tools/corgi.py`, and render the dog again.
 
+## The painted look
+
+The game shows the corgi as a watercolour comic drawing, not with fur. `tools/paint_corgi.py` makes it from the same `.blend`
+and never saves the file, so poses and timing carry over. It leaves out the hair, plumps up the skin, and paints:
+
+- clean colour patches with pooled pigment, thin spots and darker edges
+- one bluish shade on the side away from the sun, and a brown ink line around every shape
+- the face: a broad head with full white cheeks, orange patches split by a white stripe, small wide-set dot eyes,
+  pale brow dabs, a small nose, and a thin curled smile with the tongue out. The simplicity was inspired by a flat vector
+  set of corgis (Adobe Stock 196622623); no part of that picture is copied or used
+
+Colours are at `GOLD, DEEP, ...`, the ink line at `LINE` and `INK`, the face under "face and uniform".
+The Blender window still shows the furry dog. `tools/render_corgi.py` renders that version, which is no longer in the game.
+
 ## Posing the corgi in Blender
 
 The corgi has a real armature. `lost-and-found/blender/corgi.blend` is the master: what you change there reaches the game.
@@ -92,7 +106,7 @@ The leg bones are in a hidden bone collection, because they follow the paws.
 
 To bring changes into the game, from `lost-and-found`:
 
-    blender -b blender/corgi.blend -P tools/render_corgi.py -- --out FRAMES
+    blender -b blender/corgi.blend -P tools/paint_corgi.py -- --out FRAMES
     python tools/pack_dog.py FRAMES corgi walk run idle
 
 `tools/corgi.py` built the file the first time: body, coat, armature and first keyframes. It refuses to overwrite it without
